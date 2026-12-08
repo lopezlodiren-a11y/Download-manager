@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: king-download-manager
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_TTL_SECONDS
+        value: "604800"
+      - key: MAX_UPLOAD_BYTES
+        value: "2147483648"
+      - key: B2_QUOTA_BYTES
+        value: "10737418240"
+      - key: TIGRIS_QUOTA_BYTES
+        value: "5368709120"
+      - key: TIGRIS_ENDPOINT
+        value: https://t3.storage.dev
+      - key: TIGRIS_REGION
+        value: auto
+      - key: TIGRIS_FORCE_PATH_STYLE
+        value: "true"
+      # Secrets: fill these in the Render dashboard (sync: false).
+      - key: APP_ORIGIN
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: B2_KEY_ID
+        sync: false
+      - key: B2_APP_KEY
+        sync: false
+      - key: B2_BUCKET
+        sync: false
+      - key: B2_ENDPOINT
+        sync: false
+      - key: B2_REGION
+        sync: false
+      - key: TIGRIS_ACCESS_KEY_ID
+        sync: false
+      - key: TIGRIS_SECRET_ACCESS_KEY
+        sync: false
+      - key: TIGRIS_BUCKET
+        sync: false
