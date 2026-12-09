@@ -1210,6 +1210,12 @@ ul { margin: 0; padding: 0; list-style: none; }
 .cloud-icon.t-exe { background: linear-gradient(145deg, #64748b, #334155); }
 .cloud-icon.t-other { background: linear-gradient(145deg, #5b6bff, #2b3580); }
 
+.q-icon.t-code, .cloud-icon.t-code { background: linear-gradient(145deg, #34d399, #0f766e); }
+.q-icon.t-font, .cloud-icon.t-font { background: linear-gradient(145deg, #c084fc, #7e22ce); }
+.q-icon.t-db, .cloud-icon.t-db { background: linear-gradient(145deg, #2dd4bf, #115e59); }
+.q-icon.t-ebook, .cloud-icon.t-ebook { background: linear-gradient(145deg, #f59e0b, #b45309); }
+.q-icon.t-disk, .cloud-icon.t-disk { background: linear-gradient(145deg, #60a5fa, #1d4ed8); }
+
 .cloud-info { min-width: 0; }
 .cloud-name {
   font-size: 12.5px;
