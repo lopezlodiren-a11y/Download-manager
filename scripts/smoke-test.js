@@ -199,6 +199,25 @@ async function main() {
   const storageAfter = await (await request('/api/cloud/storage')).json();
   ok('delete releases reserved quota', Number(storageAfter.totalUsed) === 0);
 
+  log('\nFilename repair');
+  const videoPayload = crypto.randomBytes(2048);
+  const videoUpload = await request('/api/cloud/upload', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-File-Name': encodeURIComponent('JCLynrdDzq53426.bin'),
+      'X-File-Type': 'video/mp4',
+      'X-Cloud-Provider': 'auto'
+    },
+    body: videoPayload
+  });
+  const videoBody = await videoUpload.json().catch(() => null);
+  ok('MIME type changes a .bin name to .mp4', videoUpload.status === 201 && videoBody && videoBody.file.name === 'JCLynrdDzq53426.mp4', JSON.stringify(videoBody));
+  const videoDownload = await request(`/api/cloud/files/${videoBody.file.id}/download`);
+  const disposition = videoDownload.headers.get('content-disposition') || '';
+  ok('download sends the repaired .mp4 filename', disposition.includes('JCLynrdDzq53426.mp4'));
+  await request(`/api/cloud/files/${videoBody.file.id}`, { method: 'DELETE' });
+
   log('\nLogout');
   const logout = await request('/api/auth/logout', { method: 'POST' });
   ok('logout succeeds', logout.ok);
