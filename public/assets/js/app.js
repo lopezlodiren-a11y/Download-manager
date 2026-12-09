@@ -28,12 +28,34 @@
 
   const sameOrigin = /^https?:$/.test(location.protocol) ? location.origin : '';
   const SAMPLE_LINKS = [
-    ...(sameOrigin ? [`${sameOrigin}/demo/sample.apk`, `${sameOrigin}/demo/sample.zip`] : []),
+    ...(sameOrigin ? [
+      `${sameOrigin}/demo/sample.apk`,
+      `${sameOrigin}/demo/sample.zip`,
+      `${sameOrigin}/demo/sample.docx`,
+      `${sameOrigin}/demo/sample.xlsx`,
+      `${sameOrigin}/demo/sample.pptx`,
+      `${sameOrigin}/demo/sample.pdf`,
+      `${sameOrigin}/demo/sample.mp4`,
+      `${sameOrigin}/demo/sample.mp3`,
+      `${sameOrigin}/demo/sample.jpg`,
+      `${sameOrigin}/demo/sample.7z`,
+      `${sameOrigin}/demo/sample.rar`,
+      `${sameOrigin}/demo/sample.exe`
+    ] : []),
     'https://cdn.example.com/apps/king-player-3.4.1.apk',
     'https://dl.example.net/apps/photo-editor-pro.apk',
+    'https://files.example.org/office/company-contract.docx',
+    'https://files.example.org/office/sales-2026.xlsx',
+    'https://files.example.org/office/product-deck.pptx',
     'https://files.example.org/packs/music-pack-vol2.zip',
+    'https://files.example.org/packs/archive-backup.7z',
+    'https://files.example.org/packs/photo-pack.rar',
+    'https://files.example.org/packs/source.tar.gz',
     'https://media.example.com/videos/movie-trailer-4k.mp4',
-    'https://cdn.io/manuals/king-manual-2026.pdf'
+    'https://media.example.com/audio/podcast-episode-1.mp3',
+    'https://media.example.com/images/wallpaper-4k.jpg',
+    'https://cdn.io/manuals/king-manual-2026.pdf',
+    'https://cdn.io/tools/installer.exe'
   ];
 
   /* ---------------- tiny helpers ---------------- */
@@ -61,25 +83,189 @@
     error: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="m9 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
   };
 
-  const TYPE_MAP = {
-    apk: 'apk', xapk: 'apk', zip: 'zip', rar: 'zip', '7z': 'zip', tar: 'zip', gz: 'zip', iso: 'zip',
-    mp4: 'video', mkv: 'video', mov: 'video', webm: 'video', avi: 'video', flv: 'video',
-    mp3: 'audio', wav: 'audio', flac: 'audio', m4a: 'audio', ogg: 'audio', aac: 'audio',
-    jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image', svg: 'image', bmp: 'image',
-    pdf: 'pdf', doc: 'doc', docx: 'doc', xls: 'doc', xlsx: 'doc', ppt: 'doc', pptx: 'doc', txt: 'doc',
-    exe: 'exe', msi: 'exe', dmg: 'exe', bat: 'exe', sh: 'exe'
+  const TYPE_GROUPS = {
+    apk: 'apk apks xapk apkm aab ipa',
+    zip: 'zip zipx rar 7z tar gz tgz bz2 tbz2 xz txz zst lz lzma cab arj lha lzh ace apkg jar war ear crx xpi vsix nupkg whl gem',
+    disk: 'iso img dmg vhd vhdx vmdk vdi',
+    video: 'mp4 m4v mkv mov webm avi flv wmv mpg mpeg mpe mpv m2ts mts ts vob ogv 3gp 3g2 asf rm rmvb divx xvid f4v hevc h264 h265 av1 mxf swf',
+    audio: 'mp3 wav flac m4a aac ogg oga opus wma aiff aif alac ape mid midi amr ac3 dts mka ra au caf weba',
+    image: 'jpg jpeg jpe jfif png gif webp svg bmp tif tiff ico heic heif avif raw cr2 cr3 nef arw dng orf rw2 psd ai eps xcf tga ppm pgm pbm',
+    pdf: 'pdf',
+    doc: 'doc docx docm dot dotx dotm xls xlsx xlsm xlsb xlt xltx xltm ppt pptx pptm pps ppsx ppsm pot potx potm odt ods odp rtf txt csv tsv md markdown tex pages numbers key wps wpd vsd vsdx mpp msg one onetoc2 xps oxps pub log',
+    ebook: 'epub mobi azw azw3 fb2 djvu chm',
+    code: 'html htm css scss sass less js mjs cjs ts tsx jsx json xml yaml yml toml ini cfg conf env py rb php java kt kts c h cpp cc cxx hpp hh cs go rs swift m mm pl lua r sql sh bash zsh fish ps1 psm1 bat cmd vbs vbe',
+    exe: 'exe msi msix msixbundle appx appxbundle com scr cpl msc reg dll sys drv ocx run pkg mpkg deb rpm',
+    font: 'ttf otf ttc woff woff2 eot fon fnt',
+    db: 'db db3 sqlite sqlite3 mdb accdb dbf parquet avro orc',
+    other: 'bin dat bak tmp'
   };
 
-  const MIME = {
-    apk: 'application/vnd.android.package-archive',
-    xapk: 'application/vnd.android.package-archive',
-    zip: 'application/zip', rar: 'application/vnd.rar',
-    mp4: 'video/mp4', mkv: 'video/x-matroska', mov: 'video/quicktime',
-    mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac',
-    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
-    pdf: 'application/pdf', txt: 'text/plain',
-    exe: 'application/x-msdownload', msi: 'application/x-msdownload'
+  const TYPE_MAP = Object.entries(TYPE_GROUPS).reduce((map, [type, list]) => {
+    list.split(/\s+/).forEach((ext) => {
+      if (ext) map[ext] = type;
+    });
+    return map;
+  }, {});
+
+  const MIME_GROUPS = {
+    'application/vnd.android.package-archive': 'apk apks xapk apkm aab ipa',
+    'application/zip': 'zip zipx jar war ear apkg crx xpi vsix nupkg whl gem',
+    'application/x-rar-compressed': 'rar',
+    'application/vnd.rar': 'rar',
+    'application/x-7z-compressed': '7z',
+    'application/gzip': 'gz tgz',
+    'application/x-gzip': 'gz tgz',
+    'application/x-tar': 'tar',
+    'application/x-bzip2': 'bz2 tbz2',
+    'application/x-xz': 'xz txz',
+    'application/zstd': 'zst',
+    'application/x-lzma': 'lz lzma',
+    'application/x-cab': 'cab',
+    'application/x-arj': 'arj',
+    'application/x-lzh-compressed': 'lha lzh',
+    'application/x-ace-compressed': 'ace',
+    'application/x-iso9660-image': 'iso',
+    'application/x-apple-diskimage': 'dmg',
+    'application/x-raw-disk-image': 'img',
+    'application/x-vhd': 'vhd vhdx',
+    'application/x-vmdk': 'vmdk',
+    'application/x-virtualbox-vdi': 'vdi',
+    'application/pdf': 'pdf',
+    'application/msword': 'doc dot',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.template': 'dotx',
+    'application/vnd.ms-word.document.macroenabled.12': 'docm',
+    'application/vnd.ms-word.template.macroenabled.12': 'dotm',
+    'application/vnd.ms-excel': 'xls xlt',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.template': 'xltx',
+    'application/vnd.ms-excel.sheet.macroenabled.12': 'xlsm',
+    'application/vnd.ms-excel.sheet.binary.macroenabled.12': 'xlsb',
+    'application/vnd.ms-excel.template.macroenabled.12': 'xltm',
+    'application/vnd.ms-powerpoint': 'ppt pot pps',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+    'application/vnd.openxmlformats-officedocument.presentationml.slideshow': 'ppsx',
+    'application/vnd.openxmlformats-officedocument.presentationml.template': 'potx',
+    'application/vnd.ms-powerpoint.presentation.macroenabled.12': 'pptm',
+    'application/vnd.ms-powerpoint.slideshow.macroenabled.12': 'ppsm',
+    'application/vnd.ms-powerpoint.template.macroenabled.12': 'potm',
+    'application/vnd.oasis.opendocument.text': 'odt',
+    'application/vnd.oasis.opendocument.spreadsheet': 'ods',
+    'application/vnd.oasis.opendocument.presentation': 'odp',
+    'application/rtf': 'rtf',
+    'text/plain': 'txt log',
+    'text/csv': 'csv',
+    'text/tab-separated-values': 'tsv',
+    'text/markdown': 'md markdown',
+    'text/html': 'html htm',
+    'text/css': 'css',
+    'text/javascript': 'js mjs cjs',
+    'application/javascript': 'js mjs cjs',
+    'application/json': 'json',
+    'application/xml': 'xml',
+    'text/xml': 'xml',
+    'application/x-yaml': 'yaml yml',
+    'text/yaml': 'yaml yml',
+    'application/toml': 'toml',
+    'application/x-sh': 'sh bash zsh',
+    'application/x-httpd-php': 'php',
+    'application/x-python-code': 'py',
+    'application/typescript': 'ts tsx',
+    'video/mp4': 'mp4',
+    'video/x-m4v': 'm4v',
+    'video/quicktime': 'mov',
+    'video/webm': 'webm',
+    'video/x-matroska': 'mkv',
+    'video/x-msvideo': 'avi',
+    'video/x-flv': 'flv',
+    'video/x-ms-wmv': 'wmv',
+    'video/mpeg': 'mpg mpeg mpe',
+    'video/ogg': 'ogv',
+    'video/3gpp': '3gp',
+    'video/3gpp2': '3g2',
+    'video/mp2t': 'ts m2ts mts',
+    'video/mxf': 'mxf',
+    'application/x-shockwave-flash': 'swf',
+    'audio/mpeg': 'mp3',
+    'audio/mp4': 'm4a',
+    'audio/wav': 'wav',
+    'audio/flac': 'flac',
+    'audio/ogg': 'ogg oga opus',
+    'audio/aac': 'aac',
+    'audio/webm': 'weba',
+    'audio/x-ms-wma': 'wma',
+    'audio/aiff': 'aiff aif',
+    'audio/midi': 'mid midi',
+    'audio/x-ape': 'ape',
+    'image/jpeg': 'jpg jpeg jpe jfif',
+    'image/png': 'png',
+    'image/gif': 'gif',
+    'image/webp': 'webp',
+    'image/svg+xml': 'svg',
+    'image/bmp': 'bmp',
+    'image/tiff': 'tif tiff',
+    'image/x-icon': 'ico',
+    'image/heic': 'heic',
+    'image/heif': 'heif',
+    'image/avif': 'avif',
+    'image/vnd.adobe.photoshop': 'psd',
+    'font/ttf': 'ttf',
+    'font/otf': 'otf',
+    'font/woff': 'woff',
+    'font/woff2': 'woff2',
+    'application/vnd.ms-fontobject': 'eot',
+    'application/vnd.sqlite3': 'sqlite sqlite3 db',
+    'application/x-msaccess': 'mdb accdb',
+    'application/x-dbf': 'dbf',
+    'application/vnd.apache.parquet': 'parquet',
+    'application/avro': 'avro',
+    'application/vnd.apache.orc': 'orc',
+    'application/x-msi': 'msi',
+    'application/x-msdownload': 'exe com scr',
+    'application/vnd.microsoft.portable-executable': 'exe dll sys',
+    'application/vnd.ms-appx': 'appx appxbundle',
+    'application/vnd.ms-appx.msix': 'msix msixbundle',
+    'application/epub+zip': 'epub',
+    'application/x-mobipocket-ebook': 'mobi azw azw3',
+    'application/vnd.amazon.ebook': 'azw azw3',
+    'application/vnd.ms-visio.drawing': 'vsdx',
+    'application/vnd.ms-project': 'mpp',
+    'application/vnd.ms-outlook': 'msg',
+    'application/x-debian-package': 'deb',
+    'application/x-rpm': 'rpm'
   };
+
+  const MIME = Object.entries(MIME_GROUPS).reduce((map, [mime, list]) => {
+    list.split(/\s+/).forEach((ext) => {
+      if (ext && !map[ext]) map[ext] = mime;
+    });
+    return map;
+  }, {});
+
+  const MIME_EXT = Object.entries(MIME_GROUPS).reduce((map, [mime, list]) => {
+    const first = list.trim().split(/\s+/)[0];
+    if (first) map[mime] = first;
+    return map;
+  }, {});
+  Object.assign(MIME_EXT, {
+    'application/x-zip-compressed': 'zip',
+    'application/x-compressed': 'zip',
+    'application/x-rar': 'rar',
+    'application/x-7z': '7z',
+    'application/x-gzip-compressed': 'gz',
+    'application/x-bzip': 'bz2',
+    'application/x-zstandard': 'zst',
+    'application/x-sqlite3': 'sqlite',
+    'application/x-msaccess': 'mdb',
+    'application/x-msi': 'msi',
+    'application/x-deb': 'deb',
+    'application/x-rpm': 'rpm',
+    'application/x-font-ttf': 'ttf',
+    'application/x-font-otf': 'otf',
+    'application/font-woff': 'woff',
+    'font/collection': 'ttc',
+    'application/x-7z-compressed': '7z'
+  });
 
   const TOAST_ICONS = { info: ICON.info, success: ICON.check, warn: ICON.warn, error: ICON.error };
 
@@ -139,6 +325,7 @@
           finishedAt: Number(item.finishedAt) || 0,
           cloudId: item.cloudId || null,
           blobKey: item.blobKey || item.id,
+          type: item.type || '',
           error: item.error || '',
           speed: 0
         }));
@@ -151,13 +338,30 @@
         .map((rec) => ({
           id: String(rec.id),
           blobKey: String(rec.blobKey),
-          name: String(rec.name),
+          name: fileNameFor(rec.name, rec.type || mimeFor(rec.name)),
           size: Number(rec.size) || 0,
           type: rec.type || mimeFor(rec.name),
           url: rec.url || '',
           savedAt: Number(rec.savedAt) || Date.now()
         }));
     }
+
+    // Repair old .bin names saved before extension inference existed.
+    state.items.forEach((item) => {
+      if (item.type) {
+        item.name = fileNameFor(item.name, item.type);
+        return;
+      }
+      if (item.status !== 'completed') return;
+      const match = state.cloud.find((rec) =>
+        baseName(rec.name) === baseName(item.name) &&
+        Number(rec.size) === Number(item.size)
+      );
+      if (match) {
+        item.name = fileNameFor(item.name, match.type);
+        item.type = match.type;
+      }
+    });
 
     const stats = readJSON(LS.stats, null);
     if (stats && typeof stats === 'object') {
@@ -188,6 +392,7 @@
       finishedAt: item.finishedAt,
       cloudId: item.cloudId,
       blobKey: item.blobKey || null,
+      type: item.type || '',
       error: item.error || ''
     })));
   }
@@ -353,16 +558,31 @@
     return Object.prototype.hasOwnProperty.call(obj, key);
   }
 
+  function decodeName(value) {
+    try {
+      return decodeURIComponent(String(value || ''));
+    } catch (err) {
+      return String(value || '');
+    }
+  }
+
   function nameFromUrl(rawUrl) {
     try {
       const parsed = new URL(rawUrl);
-      const last = parsed.pathname.split('/').filter(Boolean).pop() || '';
-      let name = last;
-      try { name = decodeURIComponent(last); } catch (err) { /* keep raw */ }
+      const pathParts = parsed.pathname.split('/').filter(Boolean).map(decodeName);
+      const queryParts = ['filename', 'file', 'name', 'download', 'title', 'fname']
+        .map((key) => parsed.searchParams.get(key))
+        .filter(Boolean)
+        .map(decodeName);
+      const candidates = [...pathParts.slice().reverse(), ...queryParts];
+      let name = candidates.find((part) => /\.[a-z0-9]{1,12}$/i.test(part))
+        || pathParts[pathParts.length - 1]
+        || queryParts[0]
+        || '';
       if (!name || !/[a-z0-9]/i.test(name)) {
         name = `download-${Date.now().toString(36)}.bin`;
       }
-      if (!/\.[a-z0-9]{1,7}$/i.test(name)) name += '.bin';
+      if (!/\.[a-z0-9]{1,12}$/i.test(name)) name += '.bin';
       return name.slice(0, 140);
     } catch (err) {
       return `download-${Date.now().toString(36)}.bin`;
@@ -370,8 +590,105 @@
   }
 
   function extOf(name) {
-    const match = /\.([a-z0-9]{1,7})$/i.exec(String(name || ''));
+    const match = /\.([a-z0-9]{1,12})$/i.exec(String(name || ''));
     return match ? match[1].toLowerCase() : '';
+  }
+
+  function baseName(name) {
+    const safe = safeFileName(name);
+    const ext = extOf(safe);
+    return ext ? safe.slice(0, -(ext.length + 1)) : safe;
+  }
+
+  function extFromMime(type) {
+    const raw = String(type || '').split(';')[0].trim().toLowerCase();
+    return MIME_EXT[raw] || '';
+  }
+
+  function fileNameFor(name, type, overrideExt) {
+    const safe = safeFileName(name);
+    const current = extOf(safe);
+    const wanted = String(overrideExt || extFromMime(type) || '')
+      .replace(/^\./, '')
+      .toLowerCase();
+    if (!wanted || !/^[a-z0-9]{1,12}$/.test(wanted)) return safe;
+    if (current && current !== 'bin') return safe;
+    const base = current ? safe.slice(0, -(current.length + 1)) : safe;
+    return `${base || 'download'}.${wanted}`;
+  }
+
+  function fileNameFromDisposition(value) {
+    const text = String(value || '');
+    const star = /filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i.exec(text);
+    if (star && star[1]) return decodeName(star[1].trim().replace(/^["']|["']$/g, ''));
+    const quoted = /filename\s*=\s*"([^"]+)"/i.exec(text);
+    if (quoted && quoted[1]) return decodeName(quoted[1].trim());
+    const plain = /filename\s*=\s*([^;]+)/i.exec(text);
+    if (plain && plain[1]) return decodeName(plain[1].trim().replace(/^["']|["']$/g, ''));
+    return '';
+  }
+
+  async function sniffExtension(blob) {
+    try {
+      const head = new Uint8Array(await blob.slice(0, 65536).arrayBuffer());
+      const ascii = (start, length) => String.fromCharCode(...head.slice(start, start + length));
+      const text = new TextDecoder('latin1').decode(head);
+
+      if (ascii(4, 4) === 'ftyp' || ascii(0, 4) === 'ftyp') {
+        const brand = ascii(4, 4) === 'ftyp' ? ascii(8, 4) : ascii(4, 4);
+        if (brand === 'qt  ') return 'mov';
+        if (brand === 'M4A ' || brand === 'M4B ') return 'm4a';
+        if (brand === 'M4V ') return 'm4v';
+        return 'mp4';
+      }
+      if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) {
+        return text.includes('webm') ? 'webm' : 'mkv';
+      }
+      if (head[0] === 0x50 && head[1] === 0x4b && (head[2] === 0x03 || head[2] === 0x05 || head[2] === 0x07)) {
+        if (text.includes('AndroidManifest.xml')) return 'apk';
+        if (text.includes('word/')) return 'docx';
+        if (text.includes('xl/')) return 'xlsx';
+        if (text.includes('ppt/')) return 'pptx';
+        if (text.includes('META-INF/MANIFEST.MF')) return 'jar';
+        if (text.includes('extension.vsixmanifest')) return 'vsix';
+        if (text.includes('application/epub+zip')) return 'epub';
+        return 'zip';
+      }
+      if (ascii(0, 2) === 'MZ') return 'exe';
+      if (ascii(0, 4) === 'MSCF') return 'cab';
+      if (head[0] === 0x1f && head[1] === 0x8b) return 'gz';
+      if (ascii(0, 3) === 'BZh') return 'bz2';
+      if (head[0] === 0xfd && head[1] === 0x37 && head[2] === 0x7a && head[3] === 0x58) return 'xz';
+      if (head[0] === 0x28 && head[1] === 0xb5 && head[2] === 0x2f && head[3] === 0xfd) return 'zst';
+      if (head[0] === 0x37 && head[1] === 0x7a && head[2] === 0xbc && head[3] === 0xaf) return '7z';
+      if (ascii(0, 4) === 'Rar!') return 'rar';
+      if (ascii(257, 5) === 'ustar') return 'tar';
+      if (ascii(32769, 5) === 'CD001') return 'iso';
+      if (ascii(0, 15) === 'SQLite format 3') return 'sqlite';
+      if (ascii(0, 4) === 'RIFF') {
+        const kind = ascii(8, 4);
+        if (kind === 'WAVE') return 'wav';
+        if (kind === 'AVI ') return 'avi';
+        if (kind === 'WEBP') return 'webp';
+      }
+      if (ascii(0, 4) === 'OggS') return 'ogg';
+      if (ascii(0, 4) === 'fLaC') return 'flac';
+      if (ascii(0, 4) === 'wOFF') return 'woff';
+      if (ascii(0, 4) === 'wOF2') return 'woff2';
+      if (ascii(0, 4) === 'OTTO') return 'otf';
+      if (head[0] === 0x00 && head[1] === 0x01 && head[2] === 0x00 && head[3] === 0x00) return 'ttf';
+      if (ascii(0, 4) === '%PDF') return 'pdf';
+      if (ascii(0, 4) === '{\\rtf') return 'rtf';
+      if (ascii(0, 5) === '<?xml') return 'xml';
+      if (ascii(0, 9).toLowerCase() === '<!doctype') return 'html';
+      if (ascii(0, 5).toLowerCase() === '<html') return 'html';
+      if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return 'jpg';
+      if (head[0] === 0x89 && ascii(1, 3) === 'PNG') return 'png';
+      if (ascii(0, 3) === 'GIF') return 'gif';
+      if (ascii(0, 3) === 'ID3') return 'mp3';
+      if (head[0] === 0xff && (head[1] & 0xe0) === 0xe0) return 'mp3';
+    } catch (err) { /* keep existing name */ }
+    return '';
   }
 
   function typeClass(name) {
@@ -519,6 +836,7 @@
       const files = Array.isArray(filesResult.value.files) ? filesResult.value.files : [];
       state.cloud = files.map((file) => ({
         ...file,
+        name: fileNameFor(file.name, file.type),
         blobKey: null,
         savedAt: Number(file.savedAt || file.createdAt) || Date.now()
       }));
@@ -526,10 +844,14 @@
         if (item.status !== 'completed') return;
         if (itemInCloud(item)) return;
         const match = state.cloud.find((file) =>
-          file.name === item.name &&
+          baseName(file.name) === baseName(item.name) &&
           Number(file.size) === Number(item.size)
         );
-        if (match) item.cloudId = match.id;
+        if (match) {
+          item.cloudId = match.id;
+          item.name = match.name;
+          if (match.type) item.type = match.type;
+        }
       });
       saveItems();
     }
@@ -575,13 +897,13 @@
     }
   }
 
-  function downloadRemote(file, name) {
+  function downloadRemote(file, name, type) {
     const id = typeof file === 'string' ? file : file.id;
     const label = name || (file && file.name) || 'download.bin';
     if (!id) return false;
     const anchor = document.createElement('a');
     anchor.href = `/api/cloud/files/${encodeURIComponent(id)}/download`;
-    anchor.download = safeFileName(label);
+    anchor.download = fileNameFor(label, type);
     anchor.rel = 'noopener';
     document.body.appendChild(anchor);
     anchor.click();
@@ -596,7 +918,7 @@
       xhr.responseType = 'json';
       xhr.setRequestHeader('Content-Type', 'application/octet-stream');
       xhr.setRequestHeader('X-File-Name', encodeURIComponent(item.name));
-      xhr.setRequestHeader('X-File-Type', blob.type || mimeFor(item.name));
+      xhr.setRequestHeader('X-File-Type', item.type || blob.type || mimeFor(item.name));
       xhr.setRequestHeader('X-Cloud-Provider', provider || 'auto');
 
       xhr.upload.onprogress = (event) => {
@@ -845,6 +1167,7 @@
       finishedAt: 0,
       cloudId: null,
       blobKey: null,
+      type: mimeFor(name),
       error: '',
       speed: 0
     };
@@ -955,13 +1278,16 @@
       return;
     }
 
+    const mime = response.headers.get('content-type') || '';
     const disposition = response.headers.get('content-disposition') || '';
-    const nameMatch = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
-    if (nameMatch) {
-      try {
-        const cleaned = decodeURIComponent(nameMatch[1].replace(/['"]/g, ''));
-        if (cleaned) item.name = cleaned;
-      } catch (err) { /* keep existing name */ }
+    const headerName = fileNameFromDisposition(disposition);
+    item.name = fileNameFor(headerName || item.name, mime);
+
+    // Some hosts redirect to a URL that includes the real filename.
+    const redirected = nameFromUrl(response.url || item.url);
+    const redirectedExt = extOf(redirected);
+    if (extOf(item.name) === 'bin' && redirectedExt && redirectedExt !== 'bin') {
+      item.name = fileNameFor(item.name, mime, redirectedExt);
     }
 
     const total = Number(response.headers.get('content-length')) || 0;
@@ -1088,6 +1414,10 @@
     if (item.status !== 'downloading') return;
     if (!state.items.includes(item)) return;
 
+    const mime = blob.type || mimeFor(item.name);
+    const sniffed = extOf(item.name) === 'bin' || !extOf(item.name) ? await sniffExtension(blob) : '';
+    item.name = fileNameFor(item.name, mime, sniffed);
+    item.type = mimeFor(item.name) || mime;
     item.status = 'completed';
     item.source = source;
     item.received = blob.size;
@@ -1310,7 +1640,7 @@
       blobKey: item.id,
       name: item.name,
       size: item.size || blob.size,
-      type: blob.type || mimeFor(item.name),
+      type: item.type || blob.type || mimeFor(item.name),
       url: item.url,
       savedAt: Date.now()
     };
@@ -1325,11 +1655,11 @@
   }
 
   async function downloadForItem(item) {
-    if (isRemote() && item.cloudId) return downloadRemote(item.cloudId, item.name);
-    return downloadBlob(item.blobKey || item.id, item.name);
+    if (isRemote() && item.cloudId) return downloadRemote(item.cloudId, item.name, item.type);
+    return downloadBlob(item.blobKey || item.id, item.name, item.type);
   }
 
-  async function downloadBlob(key, name) {
+  async function downloadBlob(key, name, type) {
     const blob = await getBlob(key);
     if (!blob) {
       toast('error', 'File data missing', 'The stored copy is gone. Download the link again.');
@@ -1338,7 +1668,7 @@
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = safeFileName(name);
+    anchor.download = fileNameFor(name, type || blob.type);
     anchor.rel = 'noopener';
     document.body.appendChild(anchor);
     anchor.click();
@@ -1355,8 +1685,8 @@
 
     if (button.dataset.action === 'download') {
       const ok = isRemote()
-        ? downloadRemote(record.id, record.name)
-        : await downloadBlob(record.blobKey, record.name);
+        ? downloadRemote(record.id, record.name, record.type)
+        : await downloadBlob(record.blobKey, record.name, record.type);
       if (ok) toast('info', 'Sent to Chrome', record.name);
     } else if (button.dataset.action === 'delete') {
       await deleteCloudRecord(record);
