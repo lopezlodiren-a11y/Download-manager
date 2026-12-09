@@ -39,7 +39,7 @@ function parseFile(raw) {
 function publicFile(file) {
   return {
     id: file.id,
-    name: file.name,
+    name: storage.normalizeFileName(file.name, file.type),
     size: file.size,
     type: file.type,
     provider: file.provider,
@@ -191,6 +191,7 @@ router.post('/cloud/upload', auth.requireAuth, wrap(async (req, res) => {
     name = String(req.headers['x-file-name'] || 'download.bin').slice(0, 180);
   }
   const type = storage.safeContentType(req.headers['x-file-type']);
+  name = storage.normalizeFileName(name, type);
   const requested = String(req.headers['x-cloud-provider'] || 'auto').toLowerCase();
 
   const provider = await storage.reserveProvider(requested, rawLength);
@@ -256,7 +257,7 @@ router.get('/cloud/files/:id/download', auth.requireAuth, wrap(async (req, res) 
   }
 
   try {
-    const signed = await storage.signedDownloadUrl(provider, file.key, file.name);
+    const signed = await storage.signedDownloadUrl(provider, file.key, file.name, file.type);
     if (signed) {
       res.redirect(302, signed);
       return;
@@ -269,7 +270,7 @@ router.get('/cloud/files/:id/download', auth.requireAuth, wrap(async (req, res) 
     const body = await storage.objectStream(provider, file.key);
     res.setHeader('Content-Type', file.type || 'application/octet-stream');
     res.setHeader('Content-Length', String(file.size));
-    res.setHeader('Content-Disposition', storage.contentDisposition(file.name));
+    res.setHeader('Content-Disposition', storage.contentDisposition(file.name, file.type));
     res.setHeader('Cache-Control', 'private, no-store');
     body.on('error', () => {
       if (!res.headersSent) res.status(502).end();
