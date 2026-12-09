@@ -62,9 +62,15 @@ streamed local file in development). That means **bucket CORS is not required**.
 ## Features
 
 ### Download manager
-- Paste a direct link or use the sample buttons.
+- Paste any direct link or use the sample buttons.
 - Queue with **2 active downloads** at a time.
 - Live progress bar, received/total size, speed, ETA.
+- Works with every common file type: APK/APKS/XAPK, ZIP/RAR/7Z/TAR/GZ/BZ2/XZ,
+  ISO/IMG/DMG, Microsoft Word/Excel/PowerPoint (DOCX/XLSX/PPTX and legacy
+  formats), PDF, EPUB/MOBI, video, audio, images, fonts, code and databases.
+- Keeps the real extension: the filename comes from `Content-Disposition`, the
+  `Content-Type`, the redirected URL, or the file's magic bytes. A `.bin` name
+  is repaired to `.mp4`, `.apk`, `.docx`, `.zip` and so on — never left wrong.
 - Pause / resume, retry, cancel, clear finished.
 - Auto-save to cloud and auto-Chrome toggles, remembered locally.
 - Sparkline of the last 7 days, total downloads, today count, cloud-file count.
@@ -345,7 +351,8 @@ king-download-manager/
 ## Paano gamitin (Tagalog)
 
 1. Buksan ang site at mag-**Create account**.
-2. I-paste ang direct link ng APK o file, tapos **Add download**.
+2. I-paste ang direct link ng kahit anong file (APK, ZIP/RAR/7Z, Word/Excel/
+   PowerPoint, PDF, video, audio, larawan, at iba pa), tapos **Add download**.
 3. Panoorin ang progress. Kapag natapos, awtomatikong naka-save sa
    **Backblaze B2** (10 GB) o **Tigris** (5 GB) at mag-o-open sa Chrome.
 4. Sa **Cloud** tab, puwede mong i-download ulit, i-search, i-sort, o i-delete
